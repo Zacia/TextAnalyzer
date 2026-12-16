@@ -20,13 +20,16 @@ public static class TextAnalysisService
             sentences == 0 ? 0 : (double)words.Count / sentences);
     }
 
-    public static List<WordFrequency> Frequency(string text)
+    public static List<WordFrequency> Frequency(string text, HashSet<string>? excluded = null)
     {
         var counts = new Dictionary<string, int>();
         var words = Token.Matches(text);
         foreach (Match match in words)
         {
             string word = match.Value.ToLowerInvariant();
+            // Знаменатель доли остаётся равным полному числу слов.
+            if (excluded?.Contains(word) == true)
+                continue;
             counts[word] = counts.GetValueOrDefault(word) + 1;
         }
 

@@ -69,9 +69,23 @@ public class ConsoleMenu
                     case 7: Export(); break;
                 }
             }
-            catch (ArgumentException error)
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException
+                or InvalidDataException or ArgumentException or System.Text.RegularExpressions.RegexMatchTimeoutException
+                or NotSupportedException)
             {
-                AnsiConsole.MarkupLine("[red]Ошибка:[/] " + Markup.Escape(error.Message));
+                string message = error switch
+                {
+                    FileNotFoundException or DirectoryNotFoundException => "Файл или папка не найдены.",
+                    UnauthorizedAccessException => "Нет прав доступа.",
+                    System.Text.DecoderFallbackException => "Проверьте кодировку файла. Требуется UTF-8.",
+                    System.Text.RegularExpressions.RegexParseException => "Некорректное регулярное выражение.",
+                    System.Text.RegularExpressions.RegexMatchTimeoutException => "Время поиска истекло. Упростите запрос.",
+                    IOException => "Не удалось прочитать или записать файл. Проверьте путь и доступ.",
+                    NotSupportedException => "Недопустимый формат пути.",
+                    ArgumentException when error.GetType() != typeof(ArgumentException) => "Проверьте введённые данные.",
+                    _ => error.Message
+                };
+                AnsiConsole.MarkupLine("[red]Ошибка:[/] " + Markup.Escape(message));
             }
             Pause();
         }
@@ -79,7 +93,15 @@ public class ConsoleMenu
 
     private void Save()
     {
-        storage.Save(data);
+        try
+        {
+            storage.Save(data);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AnsiConsole.MarkupLine("[red]Изменения остались только в памяти. Проверьте доступ к папке data.[/]");
+            return;
+        }
         AnsiConsole.MarkupLine("[green]Изменения сохранены.[/]");
     }
 
@@ -184,6 +206,8 @@ public class ConsoleMenu
         if (mode == 3) return;
         bool matchCase = Choose("Учитывать регистр?", "Нет", "Да") == 1;
         string query = Read("Запрос:");
+        if (mode == 0 && TextAnalysisService.Token.Match(query).Length != query.Length)
+            throw new ArgumentException("Для нескольких слов выберите режим «Фраза».");
         var result = SearchService.Find(doc.Content, query, (SearchMode)mode, matchCase);
         AnsiConsole.MarkupLine($"[cyan]Совпадений: {result.Count}[/]");
         if (result.Count > 0)

@@ -8,6 +8,12 @@ Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = Encoding.UTF8;
 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ru-RU");
 
+if (Console.IsInputRedirected || Console.IsOutputRedirected)
+{
+    Console.WriteLine("Для меню запустите программу в интерактивном терминале.");
+    return;
+}
+
 IStorage storage = new StorageService(Path.Combine("data", "app.json"));
 AppData data;
 try

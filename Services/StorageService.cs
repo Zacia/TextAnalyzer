@@ -22,15 +22,8 @@ public class StorageService : IStorage
     {
         try
         {
-            string json = File.ReadAllText(path);
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("Documents", out _)
-                || !root.TryGetProperty("StopWords", out _) || !root.TryGetProperty("FilterEnabled", out _)
-                || !root.TryGetProperty("TopCount", out _))
-                throw new JsonException();
-
-            var data = JsonSerializer.Deserialize<AppData>(json);
+            // Чтение байтов позволяет выявить и повреждённые последовательности UTF-8.
+            var data = JsonSerializer.Deserialize<AppData>(File.ReadAllBytes(path));
             if (data?.Documents == null || data.StopWords == null || data.TopCount < 1 ||
                 data.Documents.Any(d => d == null || string.IsNullOrWhiteSpace(d.Name)
                     || string.IsNullOrWhiteSpace(d.Content)) || data.StopWords.Any(string.IsNullOrWhiteSpace))

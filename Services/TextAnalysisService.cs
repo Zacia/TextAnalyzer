@@ -1,0 +1,22 @@
+using System.Text.RegularExpressions;
+using TextAnalyzer.Models;
+
+namespace TextAnalyzer.Services;
+
+public static class TextAnalysisService
+{
+    // Соединительные знаки считаем частью слова только между буквами или цифрами.
+    public static readonly Regex Token = new(@"[\p{L}\p{Nd}]+(?:[-'’][\p{L}\p{Nd}]+)*");
+
+    public static TextStatistics Analyze(string text)
+    {
+        var words = Token.Matches(text);
+        // Пустые части после многоточия и фрагменты без слов пропускаем.
+        int sentences = Regex.Split(text, @"[.!?…]+").Count(part => Token.IsMatch(part));
+        int unique = words.Select(m => m.Value.ToLowerInvariant()).Distinct().Count();
+        return new TextStatistics(text.Length, text.Count(c => !char.IsWhiteSpace(c)),
+            words.Count, sentences, unique,
+            words.Count == 0 ? 0 : words.Average(m => m.Length),
+            sentences == 0 ? 0 : (double)words.Count / sentences);
+    }
+}

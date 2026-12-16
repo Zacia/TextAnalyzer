@@ -19,4 +19,20 @@ public static class TextAnalysisService
             words.Count == 0 ? 0 : words.Average(m => m.Length),
             sentences == 0 ? 0 : (double)words.Count / sentences);
     }
+
+    public static List<WordFrequency> Frequency(string text)
+    {
+        var counts = new Dictionary<string, int>();
+        var words = Token.Matches(text);
+        foreach (Match match in words)
+        {
+            string word = match.Value.ToLowerInvariant();
+            counts[word] = counts.GetValueOrDefault(word) + 1;
+        }
+
+        return counts.OrderByDescending(pair => pair.Value)
+            .ThenBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new WordFrequency(pair.Key, pair.Value, 100.0 * pair.Value / words.Count))
+            .ToList();
+    }
 }

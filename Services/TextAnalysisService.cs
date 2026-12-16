@@ -38,4 +38,11 @@ public static class TextAnalysisService
             .Select(pair => new WordFrequency(pair.Key, pair.Value, 100.0 * pair.Value / words.Count))
             .ToList();
     }
+
+    public static List<(string Name, TextStatistics Stats)> Compare(List<TextDocument> documents)
+    {
+        if (documents.Count < 2)
+            throw new ArgumentException("Для сравнения выберите хотя бы два документа.");
+        return documents.Select(d => (d.Name, Analyze(d.Content))).ToList();
+    }
 }
